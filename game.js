@@ -91,7 +91,7 @@ const fx={
 
 // ---------- player ----------
 const START=[21.35,-1.75,.62,-.05,0];
-const P={p:V(START[0],0,START[1]),v:V(),ay:START[2],ap:START[3],cy:START[2],cp:START[3],h:1.5,lean:0,bob:0,sp:0,ads:0,roll:0,crouch:false,speed:0,breath:1,air:false,zone:''};let servoT=0;
+const P={p:V(START[0],0,START[1]),v:V(),ay:START[2],ap:START[3],cy:START[2],cp:START[3],h:1.5,lean:0,bob:0,sp:0,ads:0,roll:0,crouch:false,speed:0,breath:1,air:false,zone:'',hp:100};let servoT=0;
 const keys={},R={z:0,vz:0,x:0,vx:0,y:0,vy:0,r:0,vr:0,kick:0};let run=false,wT=-9,trig=false,aim=false,ammo=6,cool=0,rel=0,lamp=false,playing=false,bench=null,tm=0,insp=0,ready=0,draw=0,look=null,eDown=0,ePick=false,smokeT=0;const MAG=6,RT=2.72,CYC=.27;let ejN=0;
 const snapCam=()=>{P.cy=P.ay;P.cp=P.ap;P.p.y=W.ground(P.p.x,P.p.z,P.p.y+.2)};
 const eul=()=>new THREE.Euler(P.ap+R.x*.12,P.ay+R.y*.1,0,'YXZ');
@@ -127,7 +127,7 @@ function step(dt){tm+=dt;const{s,sn,cs,sprint}=walk(dt),spd=P.speed;P.sp=damp(P.
   if(rel>0){const t0=RT-rel;rel=Math.max(0,rel-dt);const t=RT-rel,at=x=>t0<x&&t>=x,g=(n,v)=>snd.play(n,{vol:v,wetK:.5,rate:rnd(.98,1.02)});if(at(.03)||at(.80))g('cloth',.35);if(at(T_OP-.02))g('cyl_open',.75);if(at(T_EJ-.03)){g('eject',.6);dumpBrass(MAG-ammo,ammo)}if(at(T_IN-.10))g('load',.8);if(at(T_IN)){R.vx+=.7;R.vz-=.2;ammo=MAG}if(at(T_CL-.02)){g('cyl_close',.85);R.vz-=.4;R.vr+=1.6}}
   if(insp>0){const i0=insp;insp=Math.max(0,insp-dt);const cr=x=>i0>3-x&&insp<=3-x;if(cr(.05)||cr(1.4))snd.play('cloth',{vol:.4,wetK:.3});if(cr(1.70))snd.play('cyl_open',{vol:.6,wetK:.4});if(cr(1.88))snd.play('cyl_spin',{vol:.5,wetK:.4});if(cr(2.50))snd.play('cyl_close',{vol:.7,wetK:.4})}
   ready=Math.max(0,ready-dt);draw=damp(draw,1,5,dt);
-  arms.update(dt,{ads:P.ads,sprint,crouch:P.crouch,bob:P.bob,amp:a,tm,R,rel,RT,insp,trig:trig&&!TH.held&&!TH.drag,cool,cyc:CYC,ammo,oy:clamp(P.ay-P.cy,-.3,.3),op:clamp(P.ap-P.cp,-.3,.3),draw,cam:camera,hands:TH.hands(camera,dt,arms.d),ready:aim||ready>0||cool>0?1:0});
+  arms.update(dt,{ads:P.ads,sprint,crouch:P.crouch,bob:P.bob,amp:a,tm,R,rel,RT,insp,trig:trig&&!TH.held&&!TH.drag,cool,cyc:CYC,ammo,oy:clamp(P.ay-P.cy,-.3,.3),op:clamp(P.ap-P.cp,-.3,.3),draw,cam:camera,hands:TH.hands(camera,dt,arms.d),ready:aim||ready>0||cool>0?1:0,wrist:keys.KeyT&&!rel&&!insp&&!TH.held&&!TH.drag&&!aim});arms.readout(P.hp,11220+tm);
   cool=Math.max(0,cool-dt);if(trig){if(TH.held)throwHeld();else if(TH.drag)TH.endDrag();else if(cool<=0&&!rel&&!sprint&&!insp){if(ammo>0)shoot();else snd.play('dry',{vol:.5,wetK:.4})}trig=false}
   camera.updateMatrixWorld(true);if(arms.muz.visible)flash.position.copy(V(0,.05,-1.5).applyMatrix4(camera.matrixWorld));if(smokeT>0){smokeT-=dt;if(Math.random()<dt*22)puff(V(lerp(.12,0,P.ads),lerp(-.11,-.03,P.ads),-.62).applyMatrix4(camera.matrixWorld),V(0,.28,0).add(P.v),.07,.9,.10*smokeT,clamp(W.volL(camera.position)*1.8,.05,1.6))}
   const fd=V(0,-.05,-1).normalize().applyQuaternion(camera.quaternion);spot.position.copy(camera.position).addScaledVector(V(1,0,0).applyQuaternion(camera.quaternion),-.12).add(V(0,-.16,0)).addScaledVector(fd,.12);spot.target.position.copy(spot.position).add(fd);spot.target.updateMatrixWorld();spot.intensity=lamp?9:0;spot.castShadow=lamp;
@@ -174,7 +174,7 @@ let hs='';function hud(){const s=`${ammo}|${rel>0}`;if(s!==hs){hs=s}
 // ---------- input ----------
 const locked=()=>document.pointerLockElement===$('c');
 // Ctrl leans left, and a browser would close the tab on Ctrl+W. Full screen lets the game keep those keys; otherwise ask before leaving
-async function keepKeys(){try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await navigator.keyboard?.lock?.(['KeyW','KeyA','KeyS','KeyD','KeyE','KeyR','KeyF','KeyC','KeyQ','ControlLeft','ShiftLeft','Space'])}catch{}}
+async function keepKeys(){try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await navigator.keyboard?.lock?.(['KeyW','KeyA','KeyS','KeyD','KeyE','KeyR','KeyF','KeyC','KeyQ','KeyT','ControlLeft','ShiftLeft','Space'])}catch{}}
 addEventListener('beforeunload',e=>{if(playing&&!bench)e.preventDefault()});
 function play(){initAudio(camera,W);playing=true;$('menu').hidden=true;$('hud').hidden=false;skip=30;document.activeElement?.blur();try{$('c').requestPointerLock({unadjustedMovement:true})?.catch?.(()=>{try{$('c').requestPointerLock()?.catch?.(()=>{})}catch{}})}catch{}keepKeys()}
 function pause(){playing=false;trig=aim=false;eDown=0;run=false;for(const k in keys)keys[k]=false;$('menu').hidden=false;$('hud').hidden=true;$('play').textContent='Resume';document.exitPointerLock?.();if(document.fullscreenElement)document.exitFullscreen?.()}
@@ -184,7 +184,7 @@ addEventListener('mousemove',e=>{if(!playing||bench)return;const s=.0021*(1-.5*P
 // side buttons lean (3 = back = left, 4 = forward = right); cancelling all three events stops the browser changing page
 const side={};for(const n of['mousedown','mouseup','auxclick'])addEventListener(n,e=>{const b=e.button,on=playing&&!bench;if(b<3||!on&&!side[b])return;e.preventDefault();if(n==='mousedown')side[b]=keys['Mouse'+b]=true;else{keys['Mouse'+b]=false;if(n==='mouseup')setTimeout(()=>side[b]=false,50)}});
 addEventListener('mousedown',e=>{if(!playing||bench)return;if(e.button===0)trig=true;if(e.button===2){aim=true;if(TH.held||TH.drag)dropHeld()}});addEventListener('mouseup',e=>{if(e.button===2)aim=false});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.code==='F3'||e.code==='KeyP'){e.preventDefault();$('perf').hidden=!$('perf').hidden;return}if(!playing)return;if(e.code==='Escape'){if(bench)endBench();else pause();return}if(e.ctrlKey||e.shiftKey||['Space','Tab','KeyQ','KeyS','KeyD','KeyE','KeyF','KeyR'].includes(e.code)&&!e.metaKey)e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(e.code==='KeyW'){run=e.timeStamp-wT<320;wT=e.timeStamp}act(e.code)});
+addEventListener('keydown',e=>{if(e.code==='F3'||e.code==='KeyP'){e.preventDefault();$('perf').hidden=!$('perf').hidden;return}if(!playing)return;if(e.code==='Escape'){if(bench)endBench();else pause();return}if(e.ctrlKey||e.shiftKey||['Space','Tab','KeyQ','KeyS','KeyD','KeyE','KeyF','KeyR','KeyT'].includes(e.code)&&!e.metaKey)e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(e.code==='KeyW'){run=e.timeStamp-wT<320;wT=e.timeStamp}act(e.code)});
 function act(c){if(c==='KeyR'&&!rel&&ammo<MAG&&!TH.held&&!TH.drag){insp=0;rel=RT}if(c==='KeyF'){lamp=!lamp;snd.play('safety',{vol:.45,wetK:.3})}if(c==='KeyC'){P.crouch=!P.crouch;snd.play(P.crouch?'crouch':'stand',{vol:.75,wetK:.25})}if(c==='KeyQ'&&!rel&&!insp&&!TH.held&&!TH.drag){insp=3}if(c==='KeyE'){if(TH.held||TH.drag)dropHeld();else{eDown=.001;ePick=false}}}
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyW')run=false;if(e.code==='KeyE'){if(eDown&&look)touch(look,false);eDown=0}});
 

@@ -20,7 +20,7 @@ export class World{
   async load(tick){
     const jobs=[],raw={generateMipmaps:false,minFilter:THREE.LinearFilter,channel:1};
     for(const s of['pebble','dcarp','carpet','stone','rubber','ceil','wall','desk','metal','steel','conc','walnut','prop','glove','sleeve','limb'])for(const k of'cno')jobs.push(this.tex(`${s}_${k}.jpg`,k==='c'));
-    for(const n of['art','scr_a','scr_b','skin_c'])jobs.push(this.tex(n+'.jpg',true));jobs.push(this.tex('skin_n.jpg'));jobs.push(this.tex('macro.jpg'),this.tex('scr_m.png',false,{generateMipmaps:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,anisotropy:1}),...['lightmap','lamps','bill'].map(n=>this.tex(n+'.jpg',false,raw)));
+    for(const n of['art','scr_a','scr_b','skin_c'])jobs.push(this.tex(n+'.jpg',true));for(const n of['skin_n','skin_o','crk','crk_n'])jobs.push(this.tex(n+'.jpg'));jobs.push(this.tex('macro.jpg'),this.tex('scr_m.png',false,{generateMipmaps:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,anisotropy:1}),...['lightmap','lamps','bill'].map(n=>this.tex(n+'.jpg',false,raw)));
     const g=['level','props'].map(n=>this.gltf.loadAsync(n+'.glb')),js=['level','vol','arms','props','grips','rev'].map(n=>fetch(n+'.json').then(r=>r.json()));
     const all=[...jobs,...g,...js];let n=0;all.forEach(p=>p.then(()=>tick(++n/all.length)));await Promise.all(all);
     [this.level,this.propsG]=await Promise.all(g);[this.data,this.volD,this.arms,this.propsD,this.grips,this.rev]=await Promise.all(js);this.build()}
