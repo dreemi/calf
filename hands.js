@@ -4,10 +4,10 @@ import{V,lerp,clamp,damp,rnd}from'./world.js';
 const Q=(...a)=>new THREE.Quaternion(...a),E=(x,y,z,o='YXZ')=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,o));
 export const ease=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const dec=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
-const DOWN=V(0,0,1),_v=V(),_q=Q(),_q2=Q();
+const BIG=1.06,DOWN=V(0,0,1),_v=V(),_q=Q(),_q2=Q();
 class Hand{
   constructor(d,mats,mir){this.root=new THREE.Group();const s=mir?-1:1;
-    const bones=d.bones.map((n,i)=>{const b=new THREE.Bone(),h=d.head[i],p=d.par[i]<0?[0,0,0]:d.head[d.par[i]];b.position.set((h[0]-p[0])*s,h[1]-p[1],h[2]-p[2]);return b});bones.forEach((b,i)=>d.par[i]<0?this.root.add(b):bones[d.par[i]].add(b));const cuff=new THREE.Bone();bones[0].add(cuff);bones.push(cuff);this.root.updateMatrixWorld(true);const sk=new THREE.Skeleton(bones);
+    const hd=mir&&d.headL||d.head,bones=d.bones.map((n,i)=>{const b=new THREE.Bone(),h=hd[i],p=d.par[i]<0?[0,0,0]:hd[d.par[i]];b.position.set((h[0]-p[0])*s,h[1]-p[1],h[2]-p[2]);return b});bones.forEach((b,i)=>d.par[i]<0?this.root.add(b):bones[d.par[i]].add(b));const cuff=new THREE.Bone();bones[0].add(cuff);bones.push(cuff);this.root.updateMatrixWorld(true);const sk=new THREE.Skeleton(bones);
     for(const k of mir?['handL','plateL']:['glove','sleeve']){const m=d[k],g=new THREE.BufferGeometry(),p=dec(m.p,Float32Array),n=dec(m.n,Int8Array),i=dec(m.i,Uint16Array);if(mir){for(let a=0;a<p.length;a+=3){p[a]*=-1;n[a]*=-1}for(let a=0;a<i.length;a+=3){const t=i[a];i[a]=i[a+1];i[a+1]=t}}
       g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3,true));g.setAttribute('uv',new THREE.BufferAttribute(dec(m.u,Float32Array),2));g.setAttribute('skinIndex',new THREE.BufferAttribute(dec(m.j,Uint8Array),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(dec(m.w,Uint8Array),4,true));g.setIndex(new THREE.BufferAttribute(i,1));
       let mt=mats[k];if(k==='handL'){let o=0;m.g.forEach((c,j)=>{if(c)g.addGroup(o,c,j);o+=c})}
@@ -17,7 +17,7 @@ class Hand{
   // blend towards one or two named poses
   pose(a,b,t,dt,rate=18){const k=dt?1-Math.exp(-rate*dt):1;this.f.forEach((x,i)=>{this.q4(a[i],_q);if(b)_q.slerp(this.q4(b[i],_q2),t);this.cur[i].slerp(_q,k);x.quaternion.copy(this.cur[i])})}
   // put the wrist somewhere and point the forearm at the elbow
-  place(p,q){this.root.position.copy(p);this.root.quaternion.copy(q);_v.copy(this.elbow).sub(p);this.fore.scale.z=clamp(_v.length()/.34,1,2.1);_v.applyQuaternion(_q.copy(q).invert()).normalize();const a=DOWN.angleTo(_v);_q.setFromUnitVectors(DOWN,_v);if(a>1.3)_q.slerp(_q2.identity(),1-1.3/a);this.fore.quaternion.copy(_q);if(this.mir){const z=.255*(1-this.fore.scale.z);this.fore.position.copy(this.fp).add(_v.set(0,0,z).applyQuaternion(_q))}this.cuff.quaternion.copy(_q)}
+  place(p,q){this.root.position.copy(p);if(this.mir){this.root.scale.setScalar(BIG);this.root.position.add(_v.set(.040,0,-.062).multiplyScalar(1-BIG).applyQuaternion(q))}this.root.quaternion.copy(q);_v.copy(this.elbow).sub(p);this.fore.scale.z=clamp(_v.length()/.34,1,2.1);_v.applyQuaternion(_q.copy(q).invert()).normalize();const a=DOWN.angleTo(_v);_q.setFromUnitVectors(DOWN,_v);if(a>1.3)_q.slerp(_q2.identity(),1-1.3/a);this.fore.quaternion.copy(_q);if(this.mir){const z=.255*(1-this.fore.scale.z);this.fore.position.copy(this.fp).add(_v.set(0,0,z).applyQuaternion(_q))}this.cuff.quaternion.copy(_q)}
 }
 export class Arms{
   constructor(W,camera,star){this.W=W;this.d=W.arms;this.gk={value:1};this.cap={value:.55};const proj0=hk=>s=>{s.uniforms.gk=this.gk;s.uniforms.hk=hk;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float gk,hk;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 gp0=gl_Position;gl_Position.xy*=gk;gl_Position.z=(gl_Position.z/gl_Position.w*.04-.95)*gl_Position.w;gl_Position=mix(gl_Position,gp0,hk);')};const proj=proj0({value:0});this.hk={L:{value:0},R:{value:0}};
